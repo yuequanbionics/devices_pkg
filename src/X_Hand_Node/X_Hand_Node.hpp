@@ -68,7 +68,7 @@ class X_Hand_Node : public rclcpp::Node {
         auto SensorQos = rclcpp::SensorDataQoS();
         publisher_ = this->create_publisher<devices_pkg::msg::XHandMsg>(pub_topic, SensorQos);
         sensor_publisher_ = this->create_publisher<devices_pkg::msg::XHandSensorMsg>("sensor_data", SensorQos);
-        subscription_ = this->create_subscription<devices_pkg::msg::XHandMsg>(sub_topic, 10,
+        subscription_ = this->create_subscription<devices_pkg::msg::XHandMsg>(sub_topic, SensorQos,
                                                                               std::bind(&X_Hand_Node::topic_callback, this, std::placeholders::_1));
         timer_Sensor = this->create_wall_timer(
             std::chrono::milliseconds(100),
@@ -99,9 +99,13 @@ class X_Hand_Node : public rclcpp::Node {
         };
 
         for (uint8_t sensor_id : sensor_ids) {
-            vector<uint16_t> raw_sensor_data = Tactile_Sensor_Control->Get_Stored_Sensor_Data(sensor_id);
+            vector<uint16_t> raw_sensor_data;
+            float max_value = 0.0f;
 
-            sensor_message.pressure[sensor_id - 1].finger = raw_sensor_data;
+            if (Tactile_Sensor_Control->Get_Stored_Sensor_Frame(sensor_id, raw_sensor_data, max_value)) {
+                sensor_message.pressure[sensor_id - 1].finger = raw_sensor_data;
+                sensor_message.pressure[sensor_id - 1].max_value = max_value;
+            }
         }
         // 发布采集完整的传感器消息
         sensor_publisher_->publish(sensor_message);

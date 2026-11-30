@@ -3,23 +3,23 @@
 template <typename MsgT>
 Test_X_Hand_Node<MsgT>::Test_X_Hand_Node(const std::string& node_name)
     : Node(node_name) {
-
 }
 
 template <typename MsgT>
 int Test_X_Hand_Node<MsgT>::create_objects(
     const std::string& pub_topic,
     const std::string& sub_topic) {
-    publisher_ = this->create_publisher<MsgT>(pub_topic, 10);
+    auto SensorQos = rclcpp::SensorDataQoS();
+    publisher_ = this->create_publisher<MsgT>(pub_topic, SensorQos);
     timer_ = this->create_wall_timer(
         std::chrono::milliseconds(10),
         std::bind(&Test_X_Hand_Node<MsgT>::timer_callback, this));
 
     sensor_subscription_ = this->create_subscription<devices_pkg::msg::XHandSensorMsg>(
-        "sensor_data", 10,
+        "sensor_data", SensorQos,
         std::bind(&Test_X_Hand_Node<MsgT>::x_hand_sensor_callback, this, std::placeholders::_1));
 
-    subscription_ = this->create_subscription<MsgT>(sub_topic, 10,
+    subscription_ = this->create_subscription<MsgT>(sub_topic, SensorQos,
                                                     std::bind(&Test_X_Hand_Node<MsgT>::x_hand_topic_callback, this, std::placeholders::_1));
     return 0;
 }
@@ -80,6 +80,9 @@ void Test_X_Hand_Node<MsgT>::x_hand_sensor_callback(const devices_pkg::msg::XHan
         // 获取该传感器的数据
         auto pressure_data = msg->pressure[sensor_id - 1];  // 注意：数组索引从0开始，传感器ID从1开始
 
+        // 获取 max_value
+        float max_value = pressure_data.max_value;
+
         // 检查数据是否有效
         if (pressure_data.finger.empty()) {
             // RCLCPP_INFO(this->get_logger(), "%s (ID: %d): 无数据",
@@ -87,7 +90,8 @@ void Test_X_Hand_Node<MsgT>::x_hand_sensor_callback(const devices_pkg::msg::XHan
         } else {
             // 创建数据字符串
             std::ostringstream data_stream;
-            data_stream << sensor_name << " (ID: " << static_cast<int>(sensor_id) << "): [";
+            data_stream << sensor_name << " (ID: " << static_cast<int>(sensor_id)
+                        << ", max: " << max_value << "): [";
 
             for (size_t i = 0; i < pressure_data.finger.size(); ++i) {
                 data_stream << pressure_data.finger[i];
@@ -129,8 +133,7 @@ void Test_X_Hand_Node<MsgT>::x_hand_topic_callback(const typename MsgT::SharedPt
 int main(int argc, char* argv[]) {
     rclcpp::init(argc, argv);
 
-    if (argc < 4)
-    {
+    if (argc < 4) {
         cout << "Invalid or incomplete parameters" << endl;
         return -1;
     }
