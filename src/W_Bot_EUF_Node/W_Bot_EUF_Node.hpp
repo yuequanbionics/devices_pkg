@@ -168,7 +168,7 @@ class W_Bot_EUF_Node : public rclcpp::Node {
             std::bind(&W_Bot_EUF_Node::imu_timer_callback, this));
 
         timer_Motor = this->create_wall_timer(
-            std::chrono::milliseconds(10),
+            std::chrono::microseconds(1900),
             std::bind(&W_Bot_EUF_Node::motor_timer_callback, this));
 
         timer_Battery = this->create_wall_timer(
@@ -252,8 +252,16 @@ class W_Bot_EUF_Node : public rclcpp::Node {
         }
 
         auto send_message = devices_pkg::msg::WBotMotor();
+
+        // auto now = this->get_clock()->now();
+        // int64_t ms = now.nanoseconds() / 1000;
         
         Lower_Limbs_Motor_Waist_Yaw_N35_Ctl  -> Get_Motor_FB_Data(Lower_Limbs_Motor_Waist_Yaw_N35,  &send_message.waist_yaw.pos,   &send_message.waist_yaw.vel,  &send_message.waist_yaw.tor );
+        // auto now1 = this->get_clock()->now();
+        // int64_t ms1 = now1.nanoseconds() / 1000;
+
+        // cout << ms1 - ms << endl;
+
         Lower_Limbs_Motor_Waist_Roll_N34_Ctl -> Get_Motor_FB_Data(Lower_Limbs_Motor_Waist_Roll_N34, &send_message.waist_roll.pos,  &send_message.waist_roll.vel, &send_message.waist_roll.tor);
         Lower_Limbs_Motor_Knee_N32_Ctl       -> Get_Motor_FB_Data(Lower_Limbs_Motor_Knee_N32,       &send_message.knee.pos,        &send_message.knee.vel,       &send_message.knee.tor      );
         Lower_Limbs_Motor_Hip_N33_Ctl        -> Get_Motor_FB_Data(Lower_Limbs_Motor_Hip_N33,        &send_message.hip.pos,         &send_message.hip.vel,        &send_message.hip.tor       );
@@ -277,7 +285,6 @@ class W_Bot_EUF_Node : public rclcpp::Node {
         right_wrist_yaw_N25_Ctl      -> Get_Motor_FB_Data(right_wrist_yaw_N25,      &send_message.right_wrist_yaw.pos,      &send_message.right_wrist_yaw.vel,      &send_message.right_wrist_yaw.tor     );
         right_wrist_pitch_N26_Ctl    -> Get_Motor_FB_Data(right_wrist_pitch_N26,    &send_message.right_wrist_pitch.pos,    &send_message.right_wrist_pitch.vel,    &send_message.right_wrist_pitch.tor   );
         right_wrist_roll_N27_Ctl     -> Get_Motor_FB_Data(right_wrist_roll_N27,     &send_message.right_wrist_roll.pos,     &send_message.right_wrist_roll.vel,     &send_message.right_wrist_roll.tor    );
-
 
         Classis_Motor_T1->Get_Motor_FB_Data(Classis_Motor_1, &send_message.wheel_left.pos, &send_message.wheel_left.vel, &send_message.wheel_left.tor);
         Classis_Motor_T2->Get_Motor_FB_Data(Classis_Motor_2, &send_message.wheel_right.pos, &send_message.wheel_right.vel, &send_message.wheel_right.tor);
